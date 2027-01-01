@@ -103,7 +103,7 @@ def demo_transactions(products: pd.DataFrame, days: int = 14, seed: int = 42) ->
     for d in range(days, -1, -1):
         day = base - pd.Timedelta(days=d)
         for _ in range(int(rng.integers(18, 40)) if d else int(rng.integers(8, 16))):
-                        if d == 0:  # hari ini: sebar sepanjang waktu yang sudah lewat
+            if d == 0:  # hari ini: sebar sepanjang waktu yang sudah lewat
                 ts = day + pd.Timedelta(minutes=int(rng.integers(0, max(2, int((now() - day).total_seconds() // 60)))))
             else:
                 ts = day + pd.Timedelta(hours=int(rng.integers(9, 18)), minutes=int(rng.integers(0, 60)))

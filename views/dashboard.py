@@ -43,6 +43,7 @@ def daily(df: pd.DataFrame, days: int) -> pd.DataFrame:
 
 
 def bar_total(g: pd.DataFrame, weekly: bool = False):
+    pal = ui.palette()
     d = g.reset_index(names="Tanggal")
     if weekly:
         d = d.set_index("Tanggal").resample("W-SUN")[["Tunai", "QRIS", "Total"]].sum().reset_index()
@@ -51,12 +52,20 @@ def bar_total(g: pd.DataFrame, weekly: bool = False):
         d["Label"] = d["Tanggal"].dt.strftime("%a %d")
     d["Hari ini"] = d["Tanggal"].dt.date == now().date() if not weekly else d.index == len(d) - 1
     d["Juta"] = d["Total"] / 1e6
-    return (alt.Chart(d).mark_bar(cornerRadiusTopLeft=8, cornerRadiusTopRight=8)
-            .encode(x=alt.X("Label:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
-                    y=alt.Y("Juta:Q", title="Juta rupiah"),
-                    color=alt.condition("datum['Hari ini']", alt.value(PINK), alt.value(GREEN)),
-                    tooltip=[alt.Tooltip("Label:N", title="Periode"), alt.Tooltip("Total:Q", title="Total", format=",.0f")])
-            .properties(height=280))
+    return (
+        alt.Chart(d)
+        .mark_bar(cornerRadiusTopLeft=8, cornerRadiusTopRight=8)
+        .encode(
+            x=alt.X("Label:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("Juta:Q", title="Juta rupiah"),
+            color=alt.condition("datum['Hari ini']", alt.value(pal["pink"]), alt.value(pal["primary"])),
+            tooltip=[
+                alt.Tooltip("Label:N", title="Periode"),
+                alt.Tooltip("Total:Q", title="Total", format=",.0f"),
+            ],
+        )
+        .properties(height=270)
+    )
 
 
 def render():
@@ -67,6 +76,7 @@ def render():
     if df.empty:
         st.info("Belum ada transaksi. Data akan muncul setelah kasir menyelesaikan penjualan pertama.")
         return
+
     today = df[df["date"] == now().date()]
     avg = today["total"].mean() if len(today) else 0
     low = int((prods["stock"] <= prods["min_stock"]).sum())
@@ -77,8 +87,8 @@ def render():
         ("Stok menipis", low, "alert", ui.badge("Perlu restok" if low else "Aman", "warn" if low else "ok")),
     ])
 
-    left, right = st.columns([1.7, 1])
-    with left, ui.card():
+    left, right = st.columns([1.7, 1], gap="medium")
+    with left, ui.card("chart-l"):
         a, b = st.columns([1, 1], vertical_alignment="center")
         a.subheader("Pendapatan")
         per = b.segmented_control("Periode", ["7 hari", "4 minggu"], default="7 hari", label_visibility="collapsed", key="dash_per")
@@ -86,37 +96,61 @@ def render():
             st.altair_chart(ui.style_chart(bar_total(daily(df, 28), weekly=True)), use_container_width=True, theme=None)
         else:
             st.altair_chart(ui.style_chart(bar_total(daily(df, 7))), use_container_width=True, theme=None)
-    with right, ui.card():
-        st.subheader("Cara bayar")
-        w = df[df["date"] >= (now().date() - pd.Timedelta(days=6))]
-        by = w.groupby("method")["total"].sum().reindex(["Tunai", "QRIS"], fill_value=0).reset_index()
-        by.columns = ["Cara", "Total"]
-        by["Persen"] = by["Total"] / max(by["Total"].sum(), 1)
-        ch = (alt.Chart(by).mark_arc(innerRadius=62, outerRadius=100)
-              .encode(theta="Total:Q", color=alt.Color("Cara:N", scale=alt.Scale(domain=["Tunai", "QRIS"], range=[GREEN, PINK]), legend=alt.Legend(orient="bottom", title=None)),
-                      tooltip=["Cara", alt.Tooltip("Total:Q", format=",.0f")]).properties(height=260))
-        st.altair_chart(ui.style_chart(ch), use_container_width=True, theme=None)
-        st.caption(f"Total 7 hari: {jt(by['Total'].sum())}")
 
-    l2, r2 = st.columns(2)
-    with l2, ui.card():
-        st.subheader("Produk terlaris")
-        top = units_by_product(w).head(6)
+    w = df[df["date"] >= (now().date() - pd.Timedelta(days=6))]
+    with right, ui.card("chart-r"):
+        st.subheader("Cara bayar")
+        by = w.groupby("method")["total"].sum().reindex(["Tunai", "QRIS"], fill_value=0)
+        tot_w = float(by.sum())
+        pct_tunai = round(float(by["Tunai"]) / tot_w * 100) if tot_w > 0 else 50
+        st.markdown(ui.donut_svg(pct_tunai, jt(tot_w), "7 hari"), unsafe_allow_html=True)
+
+    l2, r2 = st.columns(2, gap="medium")
+    with l2, ui.card("dash-b1"):
+        st.markdown(
+            "<div style='display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px'>"
+            "<h3 style='margin:0'>Produk terlaris</h3>"
+            "<span style='font-size:12px;color:var(--ink3)'>Unit terjual, 7 hari</span></div>",
+            unsafe_allow_html=True,
+        )
+        top = units_by_product(w).head(5)
         if top.empty:
             st.caption("Belum ada penjualan 7 hari terakhir.")
         else:
-            st.dataframe(top.rename("Unit terjual").rename_axis("Produk").reset_index(), hide_index=True, use_container_width=True,
-                         column_config={"Unit terjual": st.column_config.ProgressColumn("Unit terjual", min_value=0, max_value=int(top.max()), format="%d")})
-    with r2, ui.card():
-        st.subheader("Transaksi terakhir")
-        rec = df.sort_values("ts", ascending=False).head(6).copy()
-        rec["Waktu"] = rec["ts"].dt.strftime("%d %b %H.%M")
-        rec["Barang"] = rec["items"].map(lambda s: sum(i["qty"] for i in json.loads(s or "[]")))
-        rec["Total"] = rec["total"].map(rp)
-        st.dataframe(rec[["Waktu", "method", "Barang", "Total"]].rename(columns={"method": "Cara bayar"}), hide_index=True, use_container_width=True)
-    with ui.card():
+            mxs = max(int(top.max()), 1)
+            rows_html = "".join(
+                f'<div class="sx-row">'
+                f'<div class="grow"><div class="t">{ui.esc(name)}</div>'
+                f'<div class="sx-hbar"><i style="width:{round(int(qty) / mxs * 100)}%"></i></div></div>'
+                f'<b class="num">{int(qty)}</b></div>'
+                for name, qty in top.items()
+            )
+            st.markdown(f'<div class="sx-list">{rows_html}</div>', unsafe_allow_html=True)
+
+    with r2, ui.card("dash-b2"):
+        st.markdown("<h3 style='margin:0 0 10px'>Transaksi terakhir</h3>", unsafe_allow_html=True)
+        rec = df.sort_values("ts", ascending=False).head(5)
+        rows_html = ""
+        for _, row in rec.iterrows():
+            n_items = sum(int(i["qty"]) for i in json.loads(row["items"] or "[]"))
+            tone = "pink" if row["method"] == "QRIS" else "neutral"
+            rows_html += (
+                f'<div class="sx-row">'
+                f'<span class="badge {tone}" style="min-width:58px;justify-content:center">{ui.esc(row["method"])}</span>'
+                f'<div class="grow"><div class="t num">{rp(row["total"])}</div>'
+                f'<div class="s">{n_items} barang, {row["ts"]:%d %b %H.%M}</div></div></div>'
+            )
+        st.markdown(f'<div class="sx-list">{rows_html}</div>', unsafe_allow_html=True)
+
+    with ui.card("cta"):
         a, b = st.columns([3, 1], vertical_alignment="center")
-        a.markdown("**Saran dari pola belanja pelanggan**  \nJadikan pasangan barang yang sering dibeli bersamaan sebagai paket bundling. Paket aktif tampil paling atas di kasir.")
+        with a:
+            st.markdown(
+                "<div class='cta-title'>Saran dari pola belanja pelanggan</div>"
+                "<p class='cta-sub'>Ada pasangan barang yang sering dibeli bersamaan. Jadikan paket bundling agar tampil paling atas di kasir.</p>",
+                unsafe_allow_html=True,
+            )
         pg = st.session_state.get("_pages", {}).get("bundling")
         if pg:
-            b.page_link(pg, label="Lihat rekomendasi", icon=":material/arrow_forward:", use_container_width=True)
+            with b:
+                st.page_link(pg, label="Lihat rekomendasi", icon=":material/arrow_forward:", use_container_width=True)

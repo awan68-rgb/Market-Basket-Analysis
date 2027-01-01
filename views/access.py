@@ -1,7 +1,7 @@
 import streamlit as st
 
 from selaras import auth, ui
-from selaras.core import ROLE_FROM_LABEL, ROLES, now
+from selaras.core import ROLE_FROM_LABEL, ROLES
 from selaras.security import hash_password
 from selaras.store import get_store
 
@@ -20,11 +20,18 @@ def render():
         v = users.copy()
         v["role"] = v["role"].map(ROLES)
         ed = st.data_editor(
-            v[["name", "email", "username", "role", "active"]], hide_index=True, use_container_width=True, key="u_editor",
+            v[["name", "email", "username", "role", "active"]],
+            hide_index=True,
+            use_container_width=True,
+            key="u_editor",
             disabled=["name", "email", "username"],
-            column_config={"name": "Nama", "email": "Email", "username": "Username",
-                           "role": st.column_config.SelectboxColumn("Peran", options=list(ROLES.values()), required=True),
-                           "active": st.column_config.CheckboxColumn("Aktif")},
+            column_config={
+                "name": "Nama",
+                "email": "Email",
+                "username": "Username",
+                "role": st.column_config.SelectboxColumn("Peran", options=list(ROLES.values()), required=True),
+                "active": st.column_config.CheckboxColumn("Aktif"),
+            },
         )
         if st.button("Simpan perubahan pengguna"):
             new = users.copy()
@@ -44,18 +51,38 @@ def render():
         pend = store.read("pending")
         a, b = st.columns([3, 1], vertical_alignment="center")
         a.subheader("Permintaan akses")
-        b.markdown(ui.badge(f"{len(pend)} menunggu", "pink" if len(pend) else "neutral"), unsafe_allow_html=True)
+        b.markdown(
+            f"<div style='text-align:right'>{ui.badge(f'{len(pend)} menunggu', 'pink' if len(pend) else 'neutral')}</div>",
+            unsafe_allow_html=True,
+        )
         st.caption("Akun Google yang sudah masuk tetapi belum punya peran.")
         if pend.empty:
-            st.write("Tidak ada permintaan yang menunggu.")
+            st.markdown(
+                f"<div class='cart-empty'>{ui.icon('check', 28)}<span>Tidak ada permintaan yang menunggu.</span></div>",
+                unsafe_allow_html=True,
+            )
         for i, r in pend.iterrows():
-            c = st.columns([2.4, 1.4, 0.9, 0.9], vertical_alignment="center")
-            c[0].markdown(f"**{r['email']}**")
+            c = st.columns([2.6, 1.3, 0.9, 0.8], vertical_alignment="center")
+            c[0].markdown(
+                f"<div style='display:flex;align-items:center;gap:10px'>"
+                f"<span style='width:36px;height:36px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--ink)'>{ui.icon('user', 18)}</span>"
+                f"<div><b>{ui.esc(r['email'])}</b><div style='font-size:12px;color:var(--ink3)'>Meminta hak akses</div></div></div>",
+                unsafe_allow_html=True,
+            )
             role = c[1].selectbox("Peran", list(ROLES.values()), key=f"pr{i}", label_visibility="collapsed")
             if c[2].button("Setujui", key=f"ap{i}", type="primary", use_container_width=True):
                 name = r["email"].split("@")[0].replace(".", " ").replace("_", " ").title()
-                store.append("users", dict(email=r["email"], username=r["email"].split("@")[0].lower(), name=name,
-                                           role=ROLE_FROM_LABEL[role], active=True, pw_hash=""))
+                store.append(
+                    "users",
+                    dict(
+                        email=r["email"],
+                        username=r["email"].split("@")[0].lower(),
+                        name=name,
+                        role=ROLE_FROM_LABEL[role],
+                        active=True,
+                        pw_hash="",
+                    ),
+                )
                 store.write("pending", pend.drop(i))
                 st.toast(f"Akses diberikan sebagai {role}")
                 st.rerun()
@@ -64,14 +91,26 @@ def render():
                 st.rerun()
 
     with ui.card():
-        st.subheader("Apa yang bisa dibuka tiap peran")
-        st.dataframe(
-            [{"Halaman": "Dashboard dan pendapatan", "Admin": "Ya", "Kasir": "Tidak", "Admin Gudang": "Tidak"},
-             {"Halaman": "Rekomendasi bisnis", "Admin": "Ya", "Kasir": "Tidak", "Admin Gudang": "Tidak"},
-             {"Halaman": "Hak akses user", "Admin": "Ya", "Kasir": "Tidak", "Admin Gudang": "Tidak"},
-             {"Halaman": "Kasir (POS)", "Admin": "Tidak", "Kasir": "Ya", "Admin Gudang": "Tidak"},
-             {"Halaman": "Inventori", "Admin": "Tidak", "Kasir": "Tidak", "Admin Gudang": "Ya"}],
-            hide_index=True, use_container_width=True)
+        st.markdown("<h3 style='margin:0 0 12px'>Apa yang bisa dibuka tiap peran</h3>", unsafe_allow_html=True)
+        perms = [
+            ("Dashboard dan pendapatan", 1, 0, 0),
+            ("Rekomendasi bisnis", 1, 0, 0),
+            ("Hak akses user", 1, 0, 0),
+            ("Kasir (POS)", 0, 1, 0),
+            ("Inventori", 0, 0, 1),
+        ]
+        yes = f'<span class="badge ok">{ui.icon("check", 13)} Ya</span>'
+        no = '<span class="faint">Tidak</span>'
+        rows_html = "".join(
+            f"<tr><td>{p[0]}</td><td>{yes if p[1] else no}</td><td>{yes if p[2] else no}</td><td>{yes if p[3] else no}</td></tr>"
+            for p in perms
+        )
+        st.markdown(
+            f'<div class="sx-scrollx"><table class="sx-tbl">'
+            f'<thead><tr><th>Halaman</th><th>Admin</th><th>Kasir</th><th>Admin Gudang</th></tr></thead>'
+            f'<tbody>{rows_html}</tbody></table></div>',
+            unsafe_allow_html=True,
+        )
 
 
 @st.dialog("Tambah pengguna")
@@ -93,7 +132,16 @@ def add_user():
         elif username and not pw:
             st.error("Isi kata sandi awal untuk akun dengan username.")
         else:
-            store.append("users", dict(email=email.strip().lower(), username=username.strip().lower(), name=name.strip(),
-                                       role=ROLE_FROM_LABEL[role], active=True, pw_hash=hash_password(pw) if pw else ""))
+            store.append(
+                "users",
+                dict(
+                    email=email.strip().lower(),
+                    username=username.strip().lower(),
+                    name=name.strip(),
+                    role=ROLE_FROM_LABEL[role],
+                    active=True,
+                    pw_hash=hash_password(pw) if pw else "",
+                ),
+            )
             st.toast("Akun dibuat")
             st.rerun()

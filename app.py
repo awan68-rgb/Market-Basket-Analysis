@@ -11,10 +11,10 @@ from selaras.core import DEFAULT_HOME, ROLES  # noqa: E402
 from selaras.store import get_store  # noqa: E402
 from views import access, bundling, dashboard, inventory, login, pos, revenue  # noqa: E402
 
-ui.inject()
-motion.inject()
 store = get_store()
 user = auth.current_user()
+ui.inject(show_sidebar=bool(user))
+motion.inject()
 
 if not user:
     if auth.login_google(store) == "ok":
@@ -40,7 +40,20 @@ MENU = {
 st.logo("assets/logo.svg", size="large")
 nav = st.navigation([P[k] for k in MENU])
 with st.sidebar:
-        st.markdown(f'<div class="me-card"><span class="av">{user["name"][0]}</span><div><b>{user["name"]}</b><span class="r">{ROLES[user["role"]]}</span></div></div>', unsafe_allow_html=True)
+    initial = user["name"][0]
+    st.markdown(
+        f'<div class="me-card"><span class="av">{initial}</span>'
+        f'<div><b>{user["name"]}</b><span class="r">{ROLES[user["role"]]}</span></div></div>',
+        unsafe_allow_html=True,
+    )
+    if st.button(
+        "Mode terang" if ui.is_dark() else "Mode gelap",
+        icon=":material/light_mode:" if ui.is_dark() else ":material/dark_mode:",
+        key="theme_btn",
+        use_container_width=True,
+    ):
+        ui.toggle_theme()
+        st.rerun()
     if st.button("Keluar", icon=":material/logout:", use_container_width=True):
         auth.logout()
         st.rerun()
