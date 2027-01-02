@@ -189,9 +189,39 @@ p,span,label,div{{color:inherit}}
 .num{{font-variant-numeric:tabular-nums}}
 hr{{border-color:var(--line)!important}}
 
-/* rapikan spasi bawaan Streamlit */
+/* rapikan spasi bawaan Streamlit & hilangkan efek abu-abu/fade saat rerun */
 header[data-testid="stHeader"]{{background:transparent!important;height:2.2rem!important}}
 footer,[data-testid="stDecoration"],[data-testid="stStatusWidget"]{{display:none!important}}
+[data-stale="true"],
+[data-testid="stAppViewContainer"][data-stale="true"],
+[data-testid="stElementContainer"][data-stale="true"],
+.element-container[data-stale="true"],
+[data-testid="stMain"] [data-stale="true"]{{
+  opacity:1!important;
+  filter:none!important;
+  transition:none!important;
+}}
+.qris-box{{
+  width:236px;
+  height:236px;
+  margin:8px auto 10px;
+  background:#ffffff;
+  padding:14px;
+  border-radius:20px;
+  box-shadow:var(--shadow);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+}}
+.qris-box svg,.qris-box img{{
+  width:100%!important;
+  height:100%!important;
+  display:block!important;
+  object-fit:contain!important;
+  margin:0 auto!important;
+  border-radius:8px;
+}}
 .block-container{{padding:1.15rem 1.75rem 3rem!important;max-width:1320px!important}}
 [data-testid="stVerticalBlock"]{{gap:1rem}}
 [class*="st-key-card-"] [data-testid="stVerticalBlock"]{{gap:0.65rem!important}}
@@ -200,10 +230,6 @@ html{{scroll-behavior:auto;background:var(--bg)}}
 body{{background:var(--bg)}}
 
 /* ---------- sidebar: panel hijau mengambang ---------- */
-section[data-testid="stSidebar"],
-section[data-testid="stSidebar"] *{{
-  transition:none!important;
-}}
 section[data-testid="stSidebar"]{{
   background:transparent!important;
   border:0!important;
@@ -211,6 +237,7 @@ section[data-testid="stSidebar"]{{
   width:260px!important;
   min-width:260px!important;
   max-width:260px!important;
+  transition:none!important;
 }}
 section[data-testid="stSidebar"][data-collapsed="true"]{{
   padding:0!important;
@@ -502,9 +529,9 @@ section[data-testid="stSidebar"] .stButton>button[kind="secondary"]:hover{{
   to{{clip-path:circle(150vmax at var(--selaras-origin-x) var(--selaras-origin-y))}}
 }}
 ::view-transition-old(root){{animation:none!important;z-index:1}}
-::view-transition-new(root){{
+::view-transition-new(root){{animation:none;z-index:2}}
+html.selaras-action-transition::view-transition-new(root){{
   animation:selaras-circle-reveal 820ms cubic-bezier(.4,0,.2,1) both;
-  z-index:2;
 }}
 html.selaras-payment-transition::view-transition-old(root){{
   animation:selaras-payment-old 420ms var(--ease) both!important;
@@ -1012,6 +1039,25 @@ button[aria-label="Expand sidebar"]:focus-visible,button[aria-label="Collapse si
             "</style>"
         )
     st.markdown(css, unsafe_allow_html=True)
+
+
+def login_reveal():
+    """Animasi satu kali saat masuk ke semua role (admin, kasir, gudang): lingkaran halus tanpa warna pink."""
+    st.markdown(
+        """
+        <style>
+        @keyframes selaras-app-circle {
+          0%   { clip-path: circle(10% at 50% 50%); opacity: 0.92; }
+          100% { clip-path: circle(150% at 50% 50%); opacity: 1; }
+        }
+        [data-testid="stAppViewContainer"] {
+          animation: selaras-app-circle 580ms cubic-bezier(.16, 1, .3, 1) 40ms both;
+          will-change: clip-path;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def badge(text: str, tone: str = "neutral") -> str:

@@ -4,7 +4,7 @@ import uuid
 import segno
 import streamlit as st
 
-from selaras import auth, bundles, ui
+from selaras import auth, bundles, midtrans, ui
 from selaras.core import PPN, now, rp
 from selaras.store import get_store
 
@@ -145,12 +145,79 @@ def checkout():
         )
         ready = kem >= 0
     else:
+        if midtrans.enabled():
+            mode_badge = ui.badge("QRIS Live", "ok") if midtrans.is_production() else ui.badge("Mode Sandbox (simulasi)", "pink")
+            st.markdown(f"<div style='text-align:center;margin:4px 0 8px'>{mode_badge}</div>", unsafe_allow_html=True)
+
+            qris_tx = st.session_state.get("qris_tx")
+            if not qris_tx or qris_tx.get("order_id") != txid or qris_tx.get("amount") != int(t["total"]):
+                try:
+                    with st.spinner("Membuat kode QRIS Midtrans..."):
+                        qris_tx = midtrans.create_qris(txid, int(t["total"]))
+                        qris_tx["amount"] = int(t["total"])
+                        st.session_state["qris_tx"] = qris_tx
+                except Exception as exc:
+                    st.error(str(exc))
+                    if st.button("Coba lagi", use_container_width=True):
+                        st.session_state.pop("qris_tx", None)
+                        st.session_state["txid"] = "SLR-" + uuid.uuid4().hex[:8].upper()
+                        st.rerun()
+                    return
+
+            if qris_tx.get("qr_url") and not midtrans.is_production():
+                st.markdown(
+                    f"<div class='qris-box'>"
+                    f"<img src='{ui.esc(qris_tx['qr_url'])}' alt='Kode QRIS Midtrans'></div>",
+                    unsafe_allow_html=True,
+                )
+            elif qris_tx.get("qr_string"):
+                svg = segno.make(qris_tx["qr_string"]).svg_inline(scale=5, dark="#10241A", border=2)
+                st.markdown(f"<div class='qris-box'>{svg}</div>", unsafe_allow_html=True)
+            elif qris_tx.get("qr_url"):
+                st.markdown(
+                    f"<div class='qris-box'>"
+                    f"<img src='{ui.esc(qris_tx['qr_url'])}' alt='Kode QRIS Midtrans'></div>",
+                    unsafe_allow_html=True,
+                )
+
+            st.caption(f"Order ID: `{qris_tx['order_id']}`" + (f" · Berlaku s/d {qris_tx['expiry_time']}" if qris_tx.get("expiry_time") else ""))
+            if not midtrans.is_production() and (qris_tx.get("qr_url") or qris_tx.get("qr_string")):
+                st.caption("Salin URL gambar QRIS ini untuk uji bayar di Midtrans Simulator:")
+                if qris_tx.get("qr_url"):
+                    st.code(qris_tx["qr_url"], language=None)
+                if qris_tx.get("qr_string"):
+                    with st.expander("Alternatif: salin QR string / detail Sandbox"):
+                        st.code(qris_tx["qr_string"], language=None)
+                        if qris_tx.get("qr_url_v2"):
+                            st.caption("URL v2:")
+                            st.code(qris_tx["qr_url_v2"], language=None)
+                        st.caption(f"Transaction ID: `{qris_tx.get('transaction_id', '-')}` · Status awal: `{qris_tx.get('transaction_status', '-')}`")
+                st.link_button("Buka Midtrans QRIS Simulator", "https://simulator.sandbox.midtrans.com/qris/index", use_container_width=True)
+
+            c1, c2 = st.columns([1.4, 1])
+            if c1.button("Cek status pembayaran", type="primary", use_container_width=True):
+                try:
+                    st_res = midtrans.check_status(qris_tx["order_id"])
+                    if midtrans.is_paid(st_res):
+                        finalize(store, ls, t, method, int(t["total"]), qris_tx["order_id"])
+                    elif st_res["transaction_status"] in ("expire", "cancel", "deny"):
+                        st.warning(f"Pembayaran {st_res['transaction_status']}. Silakan buat kode QRIS baru.")
+                    else:
+                        st.info("Status: **Menunggu pembayaran**. Minta pelanggan menyelesaikan scan QRIS.")
+                except Exception as exc:
+                    st.error(str(exc))
+            if c2.button("QRIS baru", use_container_width=True):
+                st.session_state.pop("qris_tx", None)
+                st.session_state["txid"] = "SLR-" + uuid.uuid4().hex[:8].upper()
+                st.rerun()
+            if not midtrans.is_production():
+                if st.button("Simulasikan lunas (Sandbox)", use_container_width=True):
+                    finalize(store, ls, t, method, int(t["total"]), qris_tx["order_id"])
+            return
+
         svg = segno.make(f"SELARAS|{txid}|{t['total']}").svg_inline(scale=6, dark="#10241A", border=2)
-        st.markdown(
-            f"<div style='width:210px;margin:8px auto;background:#fff;padding:12px;border-radius:20px;box-shadow:var(--shadow)'>{svg}</div>",
-            unsafe_allow_html=True,
-        )
-        st.caption("Kode ini contoh dan belum terhubung ke penyedia QRIS. Setelah pelanggan membayar lewat QRIS toko, kasir menekan konfirmasi.")
+        st.markdown(f"<div class='qris-box'>{svg}</div>", unsafe_allow_html=True)
+        st.caption("Kode ini contoh (Midtrans belum dikonfigurasi di `.streamlit/secrets.toml`). Setelah pelanggan membayar, kasir menekan konfirmasi.")
         ready = True
     if st.button("Selesaikan pembayaran" if method == "Tunai" else "Konfirmasi pembayaran diterima", type="primary", disabled=not ready, use_container_width=True):
         finalize(store, ls, t, method, cash, txid)
@@ -197,7 +264,7 @@ def finalize(store, ls, t, method, cash, txid):
     )
     st.session_state["receipt"] = dict(id=txid, ts=ts, method=method, cash=cash, t=t, ls=ls)
     st.session_state["cart"] = []
-    for k in ("txid", "cash_in", "pay_method"):
+    for k in ("txid", "cash_in", "pay_method", "qris_tx"):
         st.session_state.pop(k, None)
     st.rerun()
 

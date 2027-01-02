@@ -46,6 +46,7 @@ def render():
             if ok:
                 good, msg = auth.login_password(store, u, p)
                 if good:
+                    st.session_state["_just_logged_in"] = True
                     st.rerun()
                 st.error(msg)
 

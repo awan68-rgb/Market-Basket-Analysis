@@ -100,6 +100,7 @@ JS = r"""
     var rect = button.getBoundingClientRect();
     var root = D.documentElement;
     if (kind === 'checkout' || kind === 'payment') root.classList.add('selaras-payment-transition');
+    else root.classList.add('selaras-action-transition');
     root.style.setProperty('--selaras-origin-x', (rect.left + rect.width / 2) + 'px');
     root.style.setProperty('--selaras-origin-y', (rect.top + rect.height / 2) + 'px');
     var oldTheme = W.getComputedStyle(root).getPropertyValue('--bg').trim();
@@ -113,6 +114,7 @@ JS = r"""
     transition.finished.then(function(){
       transitionBusy = false;
       root.classList.remove('selaras-payment-transition');
+      root.classList.remove('selaras-action-transition');
       root.style.removeProperty('--selaras-origin-x');
       root.style.removeProperty('--selaras-origin-y');
       scan(D);

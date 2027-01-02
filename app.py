@@ -18,9 +18,12 @@ motion.inject()
 
 if not user:
     if auth.login_google(store) == "ok":
+        st.session_state["_just_logged_in"] = True
         st.rerun()
     st.navigation([st.Page(login.render, title="Masuk", url_path="masuk")], position="hidden").run()
     st.stop()
+
+just_logged_in = st.session_state.pop("_just_logged_in", False)
 
 P = {
     "dashboard": st.Page(dashboard.render, title="Dashboard", icon=":material/space_dashboard:", url_path="dashboard"),
@@ -59,3 +62,5 @@ with st.sidebar:
         st.rerun()
 st.session_state["_card_n"] = 0
 nav.run()
+if just_logged_in:
+    ui.login_reveal()
