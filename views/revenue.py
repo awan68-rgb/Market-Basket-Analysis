@@ -37,11 +37,20 @@ def render():
         )
         d = g.reset_index(names="Tanggal").melt(id_vars="Tanggal", value_vars=["Tunai", "QRIS"], var_name="Cara", value_name="Rp")
         d["Hari"] = d["Tanggal"].dt.strftime("%d %b")
+        hari_order = d["Hari"].drop_duplicates().tolist()
         ch = (
             alt.Chart(d)
             .mark_bar(cornerRadiusTopLeft=6, cornerRadiusTopRight=6)
             .encode(
-                x=alt.X("Hari:N", sort=None, title=None, axis=alt.Axis(labelAngle=-45 if days > 7 else 0)),
+                x=alt.X(
+                    "Hari:N",
+                    sort=hari_order,
+                    title=None,
+                    axis=alt.Axis(
+                        labelAngle=-45 if days > 7 else 0,
+                        labelOverlap=True,
+                    ),
+                ),
                 y=alt.Y("Rp:Q", title="Rupiah", stack="zero"),
                 color=alt.Color(
                     "Cara:N",

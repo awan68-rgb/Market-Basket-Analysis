@@ -25,8 +25,8 @@ def render():
             st.markdown(
                 f'<div class="login-art">'
                 f'<div class="brand">{ui.logo(36)}<span>Selaras<small>Selaras Home &amp; Gift</small></span></div>'
-                f'<div><h1>Kasir, stok, dan saran bundling dalam satu layar.</h1>'
-                f'<p>Kelola penjualan harian dan aktifkan paket rekomendasi dari pola belanja pelanggan.</p></div>'
+                f'<div><h1>A better way to run your store.</h1>'
+                f'<p>Keep your products, sales, and daily operations organized in one place.</p></div>'
                 f'<svg class="rings" viewBox="0 0 32 28" fill="none" aria-hidden="true">'
                 f'<circle cx="11" cy="14" r="8" stroke="currentColor" stroke-width="1.2"/>'
                 f'<circle cx="21" cy="14" r="8" stroke="currentColor" stroke-width="1.2"/></svg>'

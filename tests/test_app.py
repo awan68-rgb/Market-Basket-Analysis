@@ -1,6 +1,7 @@
 """Uji alur utama dengan Streamlit AppTest. Memakai penyimpanan lokal sementara (data/local dihapus tiap uji)."""
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import streamlit as st
@@ -8,7 +9,15 @@ from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-LOCAL = ROOT / "data" / "local"
+import selaras.store as store_module
+
+_TEST_TEMP = tempfile.TemporaryDirectory(prefix="selaras-test-")
+_TEST_ROOT = Path(_TEST_TEMP.name)
+(_TEST_ROOT / "data").mkdir(parents=True)
+for _filename in ("seed_products.csv", "mba_rules.joblib"):
+    shutil.copy2(ROOT / "data" / _filename, _TEST_ROOT / "data" / _filename)
+store_module.ROOT = _TEST_ROOT
+LOCAL = _TEST_ROOT / "data" / "local"
 
 
 def reset():
@@ -73,6 +82,34 @@ def test_admin_views_render():
     for m in ("revenue", "bundling", "access", "dashboard"):
         at = view(m, ADMIN)
         assert not at.exception, (m, at.exception)
+
+
+def test_bundle_toggle_saves_and_updates_cashier_status():
+    app()
+    from selaras import bundles
+    from selaras.store import get_store
+
+    store = get_store()
+    first = bundles.build(store).iloc[0]
+    at = view("bundling", ADMIN)
+    toggle = at.toggle[0]
+    toggle.set_value(not toggle.value)
+    at.run()
+
+    saved = store.read("bundles").set_index("key").loc[first["key"]]
+    assert bool(saved["active"]) == (not bool(first["active"]))
+    updated = bundles.build(store)
+    active_count = int(updated["active"].sum())
+    assert any(f"{active_count} dari {len(updated)} paket aktif di kasir" in m.value for m in at.markdown)
+    assert not at.exception, at.exception
+
+    discount = at.selectbox[0]
+    new_discount = 20 if discount.value != 20 else 15
+    discount.set_value(new_discount)
+    at.run()
+    saved = store.read("bundles").set_index("key").loc[first["key"]]
+    assert int(saved["discount"]) == new_discount
+    assert not at.exception, at.exception
 
 
 def test_inventory_view():

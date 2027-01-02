@@ -11,12 +11,24 @@ def _save_rule(store, key: str, active: bool, discount: int):
     store.write("bundles", state.reset_index())
 
 
+def _save_rule_from_widgets(key: str, active_key: str, discount_key: str, was_active: bool):
+    active = bool(st.session_state[active_key])
+    discount = int(st.session_state[discount_key])
+    _save_rule(get_store(), key, active, discount)
+    if active != was_active:
+        st.toast("Paket tampil di kasir" if active else "Paket disembunyikan dari kasir")
+    else:
+        st.toast("Paket diperbarui")
+
+
 def _render_card(store, r, idx: int):
     key = r["key"]
     avail = bool(r["in_catalog"] and r["available"] > 0)
     k = max(0, min(10, round(float(r["confidence"]) * 10)))
     conf_pct = round(float(r["confidence"]) * 100)
     lift_val = f"{float(r['lift']):.1f}".replace(".", ",")
+    active_key = f"bt_{idx}_{key}"
+    discount_key = f"bd_{idx}_{key}"
 
     status_badge = ""
     if not r["in_catalog"]:
@@ -31,11 +43,13 @@ def _render_card(store, r, idx: int):
             f'{ui.badge("Hasil analisis", "pink")}{status_badge}</div>',
             unsafe_allow_html=True,
         )
-        new_active = top_r.toggle(
+        top_r.toggle(
             "Aktif",
             value=bool(r["active"]),
-            key=f"bt_{idx}_{key}",
+            key=active_key,
             label_visibility="collapsed",
+            on_change=_save_rule_from_widgets,
+            args=(key, active_key, discount_key, bool(r["active"])),
         )
 
         st.markdown(
@@ -70,19 +84,16 @@ def _render_card(store, r, idx: int):
         dl.markdown("<span style='font-weight:600;font-size:.88rem;color:var(--ink)'>Diskon paket</span>", unsafe_allow_html=True)
         opts = [0, 5, 10, 15, 20]
         cur_idx = opts.index(disc) if disc in opts else 2
-        new_disc = dr.selectbox(
+        dr.selectbox(
             "Diskon paket",
             opts,
             index=cur_idx,
             format_func=lambda d: f"{d}%" if d else "Tanpa diskon",
-            key=f"bd_{idx}_{key}",
+            key=discount_key,
             label_visibility="collapsed",
+            on_change=_save_rule_from_widgets,
+            args=(key, active_key, discount_key, bool(r["active"])),
         )
-
-        if bool(new_active) != bool(r["active"]) or int(new_disc) != disc:
-            _save_rule(store, key, bool(new_active), int(new_disc))
-            st.toast("Paket diperbarui" if bool(new_active) == bool(r["active"]) else ("Paket tampil di kasir" if new_active else "Paket disembunyikan dari kasir"))
-            st.rerun()
 
         dots_html = "".join(f'<i class="{"f" if j < k else ""}"></i>' for j in range(10))
         st.markdown(
@@ -131,7 +142,7 @@ def render():
             label_visibility="collapsed",
             key="b_flt",
         ) or f"Semua ({n_total})"
-        q = c3.text_input("Cari", placeholder="Cari barang, mis. teacup", label_visibility="collapsed", key="b_q")
+        q = c3.text_input("Cari", placeholder="Cari barang, mis. teacup", label_visibility="collapsed", key="b_q", live=True)
 
     v = df.copy()
     if flt == "Aktif":

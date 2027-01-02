@@ -4,7 +4,7 @@ Jalankan:  streamlit run app.py
 """
 import streamlit as st
 
-st.set_page_config(page_title="Selaras", page_icon=":material/storefront:", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="Selaras", page_icon="assets/favicon.svg", layout="wide", initial_sidebar_state="auto")
 
 from selaras import auth, motion, ui  # noqa: E402
 from selaras.core import DEFAULT_HOME, ROLES  # noqa: E402

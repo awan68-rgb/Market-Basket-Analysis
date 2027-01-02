@@ -15,24 +15,36 @@ def render():
     with ui.card():
         a, b = st.columns([3, 1], vertical_alignment="center")
         a.subheader("Pengguna")
-        if b.button("Tambah pengguna", icon=":material/add:", type="primary", use_container_width=True):
+        if b.button("Tambah pengguna", icon=":material/add:", type="primary", use_container_width=False, key="access_add_user"):
             add_user()
         v = users.copy()
         v["role"] = v["role"].map(ROLES)
-        ed = st.data_editor(
-            v[["name", "email", "username", "role", "active"]],
-            hide_index=True,
-            use_container_width=True,
-            key="u_editor",
-            disabled=["name", "email", "username"],
-            column_config={
-                "name": "Nama",
-                "email": "Email",
-                "username": "Username",
-                "role": st.column_config.SelectboxColumn("Peran", options=list(ROLES.values()), required=True),
-                "active": st.column_config.CheckboxColumn("Aktif"),
-            },
-        )
+        ed = v.copy()
+        widths = [1.15, 1.8, 1, 1.2, 0.65]
+        with st.container(key="access-users-table"):
+            with st.container(key="access-users-header"):
+                headers = st.columns(widths, gap="small", vertical_alignment="center")
+                for col, label in zip(headers, ("Nama", "Email", "Username", "Peran", "Aktif")):
+                    col.markdown(f'<div class="access-table-heading">{label}</div>', unsafe_allow_html=True)
+            for idx, row in v.iterrows():
+                with st.container(key=f"access-users-row-{idx}"):
+                    cols = st.columns(widths, gap="small", vertical_alignment="center")
+                    cols[0].markdown(f'<div class="access-table-cell">{ui.esc(row["name"])}</div>', unsafe_allow_html=True)
+                    cols[1].markdown(f'<div class="access-table-cell">{ui.esc(row["email"])}</div>', unsafe_allow_html=True)
+                    cols[2].markdown(f'<div class="access-table-cell">{ui.esc(row["username"])}</div>', unsafe_allow_html=True)
+                    ed.at[idx, "role"] = cols[3].selectbox(
+                        f"Peran untuk {row['name']}",
+                        list(ROLES.values()),
+                        index=list(ROLES.values()).index(row["role"]),
+                        key=f"access_role_{idx}",
+                        label_visibility="collapsed",
+                    )
+                    ed.at[idx, "active"] = cols[4].checkbox(
+                        f"Aktifkan akun {row['name']}",
+                        value=bool(row["active"]),
+                        key=f"access_active_{idx}",
+                        label_visibility="collapsed",
+                    )
         if st.button("Simpan perubahan pengguna"):
             new = users.copy()
             new["role"] = ed["role"].map(ROLE_FROM_LABEL).values

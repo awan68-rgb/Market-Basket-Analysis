@@ -37,7 +37,7 @@ def render():
         st.markdown("<h3 style='margin:0 0 12px'>Stok barang</h3>", unsafe_allow_html=True)
         a, b, c2 = st.columns([1.4, 1.8, 1.1], vertical_alignment="bottom")
         f = a.segmented_control("Tampilkan", ["Semua", "Menipis", "Habis"], default="Semua", key="inv_f", label_visibility="collapsed")
-        q = b.text_input("Cari barang", placeholder="Cari barang", key="inv_q", label_visibility="collapsed")
+        q = b.text_input("Cari barang", placeholder="Cari barang", key="inv_q", label_visibility="collapsed", live=True)
         if c2.button("Tambah stok", icon=":material/add:", type="primary", use_container_width=True):
             add_stock()
         v = prods

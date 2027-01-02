@@ -204,7 +204,7 @@ def finalize(store, ls, t, method, cash, txid):
 
 def show_receipt():
     r = st.session_state["receipt"]
-    with ui.card():
+    with st.container(key="payment-success"), ui.card():
         st.markdown(
             f"<div style='text-align:center;margin-bottom:10px'>"
             f"<span class='badge ok'>{ui.icon('check', 14)} Pembayaran berhasil</span>"
@@ -281,7 +281,9 @@ def bundle_card(r):
         )
 
 
+@st.fragment
 def render():
+    st.session_state["_card_n"] = 0
     store = get_store()
     st.session_state["_prods"] = prods = store.read("products")
     bdf = bundles.build(store)
@@ -305,7 +307,7 @@ def render():
                 for _, r in act.iterrows():
                     bundle_card(r)
 
-        q = st.text_input("Cari produk", placeholder="Cari produk", label_visibility="collapsed", key="pos_q")
+        q = st.text_input("Cari produk", placeholder="Cari produk", label_visibility="collapsed", key="pos_q", live=True)
         cats = ["Semua"] + sorted(prods["category"].unique())
         cat = st.pills("Kategori", cats, default="Semua", label_visibility="collapsed", key="pos_cat") or "Semua"
         v = prods[prods["name"].str.contains(q, case=False, regex=False)] if q else prods

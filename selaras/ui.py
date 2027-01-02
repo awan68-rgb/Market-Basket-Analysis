@@ -212,6 +212,15 @@ section[data-testid="stSidebar"]{{
   min-width:260px!important;
   max-width:260px!important;
 }}
+section[data-testid="stSidebar"][data-collapsed="true"]{{
+  padding:0!important;
+  width:0!important;
+  min-width:0!important;
+  max-width:0!important;
+}}
+[data-testid="stAppViewContainer"]:has(section[data-testid="stSidebar"][data-collapsed="true"]) .block-container{{
+  max-width:none!important;
+}}
 section[data-testid="stSidebar"]>div[data-testid="stSidebarContent"]{{
   background:var(--side)!important;
   border-radius:28px!important;
@@ -220,9 +229,27 @@ section[data-testid="stSidebar"]>div[data-testid="stSidebarContent"]{{
   padding:10px 10px 14px!important;
   border:1px solid var(--side-line)!important;
   transition:none!important;
+  display:flex!important;
+  flex-direction:column!important;
+}}
+button[aria-label="Expand sidebar"],button[aria-label="Collapse sidebar"]{{
+  background:var(--side-line)!important;
+  border:1px solid var(--side-line)!important;
+  color:var(--on-side)!important;
+  opacity:1!important;
+}}
+button[aria-label="Expand sidebar"] *,button[aria-label="Collapse sidebar"] *{{
+  color:var(--on-side)!important;
+  fill:var(--on-side)!important;
+  opacity:1!important;
 }}
 section[data-testid="stSidebar"] [data-testid="stSidebarHeader"]{{padding:10px 10px 6px!important}}
 section[data-testid="stSidebar"] [data-testid="stLogo"]{{height:34px!important}}
+[data-testid="stHeaderLogoContainer"]{{
+  background:var(--side)!important;
+  border-radius:12px!important;
+  padding:4px 8px!important;
+}}
 section[data-testid="stSidebar"] *{{color:var(--on-side)}}
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"]{{padding-top:6px!important}}
 section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]{{
@@ -281,6 +308,77 @@ section[data-testid="stSidebar"] .stButton>button[kind="secondary"]:hover{{
   background:{'#163826' if not is_dark() else '#294232'}!important;
   color:var(--on-side)!important;
 }}
+.st-key-access_add_user{{
+  width:100%!important;
+}}
+.st-key-access_add_user [data-testid="stButton"]{{
+  display:flex!important;
+  justify-content:flex-end!important;
+  width:100%!important;
+}}
+.st-key-access_add_user button{{
+  width:190px!important;
+  max-width:100%;
+}}
+.st-key-access-users-table{{
+  background:var(--surface)!important;
+  border:1px solid var(--line)!important;
+  border-radius:14px!important;
+  overflow:hidden;
+}}
+.st-key-access-users-table [data-testid="stHorizontalBlock"]{{
+  align-items:stretch!important;
+  gap:0!important;
+}}
+.st-key-access-users-table [data-testid="stColumn"]{{
+  min-width:0!important;
+  padding:5px 9px!important;
+}}
+.st-key-access-users-table [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]+[data-testid="stColumn"]{{
+  border-left:1px solid var(--line);
+}}
+.st-key-access-users-header [data-testid="stColumn"]{{padding:9px!important}}
+.st-key-access-users-header [data-testid="stHorizontalBlock"],
+.st-key-access-users-header [data-testid="stColumn"]{{
+  min-height:40px!important;
+}}
+.st-key-access-users-table [role="group"]{{
+  background:var(--surface)!important;
+  border:1px solid var(--line)!important;
+  border-radius:10px!important;
+  height:36px!important;
+  min-height:36px!important;
+}}
+.st-key-access-users-table [role="combobox"]{{
+  background:transparent!important;
+  color:var(--ink)!important;
+  caret-color:var(--ink)!important;
+  height:34px!important;
+}}
+.st-key-access-users-table [role="group"] button{{
+  background:transparent!important;
+  color:var(--ink2)!important;
+}}
+.st-key-access-users-table [role="group"] svg{{
+  color:var(--ink2)!important;
+  fill:var(--ink2)!important;
+}}
+.st-key-access-users-table [data-testid="stCheckbox"]{{
+  display:flex!important;
+  justify-content:center!important;
+}}
+.st-key-access-users-header{{
+  background:var(--surface2)!important;
+  border-bottom:1px solid var(--line)!important;
+}}
+[class*="st-key-access-users-row-"]{{
+  border-bottom:1px solid var(--line)!important;
+}}
+[class*="st-key-access-users-row-"]:hover{{
+  background:var(--surface2)!important;
+}}
+.access-table-heading{{color:var(--ink2);font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}}
+.access-table-cell{{color:var(--ink);font-size:.84rem;overflow-wrap:anywhere}}
 .me-card{{
   background:var(--side-line);
   border-radius:18px;
@@ -375,6 +473,45 @@ section[data-testid="stSidebar"] .stButton>button[kind="secondary"]:hover{{
   background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,46,136,.08),transparent 65%);
 }}
 [class*="st-key-card-"]:hover::after,.sx-card:hover::after{{opacity:1}}
+.motion-reveal{{
+  opacity:0;
+  transform:translateY(14px);
+  transition:opacity 560ms var(--ease),transform 560ms var(--ease);
+}}
+.motion-reveal.motion-visible{{opacity:1;transform:translateY(0)}}
+.motion-page-enter{{animation:selaras-page-enter 680ms cubic-bezier(.16,1,.3,1) both}}
+@keyframes selaras-page-enter{{
+  from{{opacity:0;transform:translate3d(18px,3px,0);filter:blur(2px)}}
+  to{{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
+}}
+.st-key-payment-success{{animation:selaras-payment-card-in 420ms var(--ease) both}}
+@keyframes selaras-payment-card-in{{
+  from{{opacity:0;transform:scale(.97) translateY(8px)}}
+  to{{opacity:1;transform:scale(1) translateY(0)}}
+}}
+@keyframes selaras-payment-old{{
+  from{{opacity:1;transform:scale(1)}}
+  to{{opacity:0;transform:scale(.985)}}
+}}
+@keyframes selaras-payment-new{{
+  from{{opacity:0;transform:scale(.985)}}
+  to{{opacity:1;transform:scale(1)}}
+}}
+@keyframes selaras-circle-reveal{{
+  from{{clip-path:circle(0 at var(--selaras-origin-x) var(--selaras-origin-y))}}
+  to{{clip-path:circle(150vmax at var(--selaras-origin-x) var(--selaras-origin-y))}}
+}}
+::view-transition-old(root){{animation:none!important;z-index:1}}
+::view-transition-new(root){{
+  animation:selaras-circle-reveal 820ms cubic-bezier(.4,0,.2,1) both;
+  z-index:2;
+}}
+html.selaras-payment-transition::view-transition-old(root){{
+  animation:selaras-payment-old 420ms var(--ease) both!important;
+}}
+html.selaras-payment-transition::view-transition-new(root){{
+  animation:selaras-payment-new 420ms var(--ease) both;
+}}
 [class*="st-key-card-bundle-"]{{
   border:0!important;
   box-shadow:inset 0 0 0 2px var(--pink),var(--shadow)!important;
@@ -461,6 +598,10 @@ div[data-testid="stColumn"]:has(.st-key-card-cart){{align-self:flex-start}}
   min-height:40px!important;
   padding:0 16px!important;
   transition:background 180ms var(--ease),box-shadow 180ms var(--ease),transform 120ms var(--ease),opacity 180ms!important;
+}}
+.stButton>button.motion-magnetic{{
+  translate:var(--mag-x,0px) var(--mag-y,0px);
+  transition:background 180ms var(--ease),box-shadow 180ms var(--ease),transform 120ms var(--ease),opacity 180ms,translate 180ms var(--ease)!important;
 }}
 .stButton>button:active,.stFormSubmitButton>button:active{{transform:scale(.98)}}
 .stButton>button[kind="primary"],.stFormSubmitButton>button[kind="primary"]{{
@@ -557,6 +698,13 @@ label[data-testid="stWidgetLabel"] p{{font-weight:600;color:var(--ink2)!importan
   font-weight:600!important;
   font-size:.86rem!important;
 }}
+[data-testid="stExpander"] summary{{
+  background:var(--surface2)!important;
+  transition:background-color 180ms var(--ease);
+}}
+[data-testid="stExpander"] summary:hover{{
+  background:var(--surface)!important;
+}}
 div[data-baseweb="popover"]>div,ul[role="listbox"]{{
   background:var(--surface)!important;
   border:1px solid var(--line)!important;
@@ -597,6 +745,37 @@ div[role="dialog"] header{{
 section[role="dialog"] button[aria-label="Close"] svg{{
   color:var(--ink)!important;
   fill:var(--ink)!important;
+}}
+section[role="dialog"]>h2{{
+  margin:0!important;
+  padding:18px 56px 14px 24px!important;
+  font-size:1.15rem!important;
+  line-height:1.3!important;
+}}
+section[role="dialog"]>h2 p{{
+  margin:0!important;
+  font-size:inherit!important;
+  line-height:inherit!important;
+}}
+section[role="dialog"]>button[aria-label="Close"]{{
+  top:16px!important;
+  right:16px!important;
+}}
+[data-testid="stDialog"] [role="group"]{{
+  background:var(--surface)!important;
+  border-color:var(--line)!important;
+}}
+[data-testid="stDialog"] [role="combobox"]{{
+  color:var(--ink)!important;
+  caret-color:var(--ink)!important;
+}}
+[data-testid="stDialog"] [role="group"] button{{
+  background:transparent!important;
+  color:var(--ink2)!important;
+}}
+[data-testid="stDialog"] [role="group"] svg{{
+  color:var(--ink2)!important;
+  fill:var(--ink2)!important;
 }}
 [data-testid="stDialog"] .disp,
 [data-testid="stDialog"] p,
@@ -713,7 +892,9 @@ button[data-variant="pills"][aria-checked="true"] *{{color:var(--on-primary)!imp
 /* receipt */
 .receipt{{background:var(--surface2);border-radius:14px;padding:12px 14px;font-variant-numeric:tabular-nums;font-size:.88rem;color:var(--ink)}}
 [data-testid="stDataFrame"]{{border-radius:16px;overflow:hidden;border:1px solid var(--line)}}
-@media (prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important}}}}
+[data-testid="stDataFrameResizable"]{{border-color:var(--line)!important}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important;translate:none!important}}}}
+@media (prefers-reduced-motion:reduce){{::view-transition-new(root){{animation:none!important}}}}
 @media (max-width:768px){{
   .block-container{{padding:0.9rem .9rem 4rem!important}}
   .st-key-login-shell [data-testid="stColumn"]:last-child{{padding:28px 24px!important}}
@@ -725,7 +906,103 @@ button[data-variant="pills"][aria-checked="true"] *{{color:var(--on-primary)!imp
 
 def inject(show_sidebar: bool = True):
     css = _build_css(palette())
-    if not show_sidebar:
+    if is_dark():
+        css += """
+<style>
+[data-testid="stDataFrame"] .stDataFrameGlideDataEditor canvas{
+  filter:invert(1) hue-rotate(180deg);
+}
+</style>
+"""
+    if show_sidebar:
+        css += """
+<style>
+header[data-testid="stHeader"]{
+  position:fixed!important;
+  inset:0 0 auto!important;
+  width:100vw!important;
+  height:60px!important;
+  background:var(--side)!important;
+  border-bottom:1px solid var(--side-line)!important;
+  z-index:999990!important;
+}
+[data-testid="stToolbar"]{background:transparent!important}
+.block-container{padding:3.75rem 1.75rem 3rem!important}
+section[data-testid="stSidebar"]{
+  height:100vh!important;
+  padding:76px 0 16px 16px!important;
+  box-sizing:border-box!important;
+}
+section[data-testid="stSidebar"]>div[data-testid="stSidebarContent"]{
+  height:calc(100vh - 92px)!important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{
+  margin-top:auto!important;
+  padding-bottom:16px!important;
+  flex-shrink:0!important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarHeader"]{
+  height:0!important;
+  min-height:0!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarLogo"]{
+  position:fixed!important;
+  top:14px!important;
+  left:16px!important;
+  z-index:999992!important;
+  background:var(--side)!important;
+  border-radius:8px!important;
+}
+section[data-testid="stSidebar"][data-collapsed="true"] [data-testid="stSidebarLogo"]{
+  display:none!important;
+}
+[data-testid="stHeaderLogoContainer"]{
+  position:fixed!important;
+  top:6px!important;
+  left:0!important;
+  z-index:999992!important;
+  padding:4px 0!important;
+}
+button[aria-label="Expand sidebar"],button[aria-label="Collapse sidebar"]{
+  position:fixed!important;
+  top:12px!important;
+  left:184px!important;
+  z-index:999993!important;
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  padding:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border:0!important;
+  border-radius:10px!important;
+  background:var(--on-side)!important;
+  color:var(--side)!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+button[aria-label="Expand sidebar"] *,button[aria-label="Collapse sidebar"] *{
+  color:var(--side)!important;
+  fill:var(--side)!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+button[aria-label="Expand sidebar"]:hover,button[aria-label="Collapse sidebar"]:hover{
+  background:var(--pink)!important;
+}
+button[aria-label="Expand sidebar"]:focus-visible,button[aria-label="Collapse sidebar"]:focus-visible{
+  outline:3px solid var(--pink)!important;
+  outline-offset:2px!important;
+}
+@media(max-width:768px){
+  .block-container{padding:3.75rem .9rem 4rem!important}
+}
+</style>
+"""
+    else:
         css += (
             "<style>"
             'section[data-testid="stSidebar"],'
